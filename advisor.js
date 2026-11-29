@@ -7,7 +7,7 @@
 // verifies; venues come only from the hand-verified list in venues.js.
 // AI output is a draft to edit — labelled as such, never presented as fact.
 // ════════════════════════════════════════════════════════════════
-const API = 'https://researchflow-syahmedus-projects.vercel.app';
+const API = 'https://lrl-researchflow.vercel.app';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export const DESK = [
