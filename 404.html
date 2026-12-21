@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Page not found · Throughline CS</title>
+<link rel="icon" href="https://lazyresearchlad.vercel.app/brand/lrl-flower.svg">
+<style>
+  :root { --ink:#16181d; --ink2:#4a4f5a; --bg:#f7f6fb; --card:#fff; --line:#e4e2ec; --focus:#3b5bdb; }
+  html[data-theme="dark"] { --ink:#eceaf2; --ink2:#b9b6c4; --bg:#14141a; --card:#1d1d25; --line:#33323d; --focus:#8aa2ff; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:560px; margin:12vh auto 48px; padding:0 20px; }
+  .code { font:600 13px/1 ui-monospace,monospace; color:var(--ink2); letter-spacing:.08em; }
+  h1 { font:600 clamp(28px,5vw,40px)/1.15 Georgia,"Times New Roman",serif; margin:12px 0; }
+  p { color:var(--ink2); margin:0 0 20px; }
+  .acts { display:flex; flex-wrap:wrap; gap:10px; }
+  .btn { display:inline-flex; align-items:center; min-height:44px; padding:0 18px; border-radius:999px; border:1px solid var(--line); background:var(--card); color:var(--ink); text-decoration:none; font-weight:600; font-size:15px; }
+  .btn.main { background:var(--ink); color:var(--bg); border-color:var(--ink); }
+  .btn:focus-visible { outline:3px solid var(--focus); outline-offset:2px; }
+  .path { font:13px ui-monospace,monospace; color:var(--ink2); overflow-wrap:anywhere; margin-top:28px; }
+</style>
+<script src="https://lazyresearchlad.vercel.app/lrl-shell-v2.js" defer></script>
+</head>
+<body>
+<main id="main">
+  <div class="code">404 · PAGE NOT FOUND</div>
+  <h1>This page is not here.</h1>
+  <p>The link may be old, or the page may have moved. Your saved work is not affected.</p>
+  <div class="acts">
+    <a class="btn main" href="/">Go to Throughline CS</a>
+    <a class="btn" href="https://lrl-studio.vercel.app/">Open your studies</a>
+    <a class="btn" href="https://lazyresearchlad.vercel.app/">Lazy Research Lad home</a>
+  </div>
+  <p class="path">You asked for: <span id="p"></span></p>
+</main>
+<script>document.getElementById('p').textContent = location.pathname + location.search;</script>
+</body>
+</html>
