@@ -94,8 +94,11 @@ function route() {
     document.title = 'Throughline CS — computer-science research, problem to paper';
     renderHome();
   }
-  view.scrollIntoView({ block: 'start' });
+  // Not on first load: the shared shell may still be loading its styles, so the page would jump.
+  if (booted) view.scrollIntoView({ block: 'start' });
+  booted = true;
 }
+let booted = false;
 addEventListener('hashchange', route);
 
 // ══════════════════════════════════════════════════════════════════
@@ -125,10 +128,8 @@ function renderHome() {
         <input type="text" id="np" aria-label="New research project name" class="grow" placeholder="Name a new project — e.g. Efficient retrieval for long-context LLMs" maxlength="120">
         <button class="btn btn-fill" id="npGo">Create project</button>
         <button class="btn btn-ghost btn-sm" id="impBtn" title="Import a project JSON exported from this app">⬆ Import</button>
-        <button class="btn btn-ghost btn-sm" id="exBtn" title="A filled-in example project: reading list fetched live from Semantic Scholar (real records); run data simulated and labeled as such">✦ Worked example</button>
       </div>
-      <div class="statline" id="exStat"></div>
-      <div id="plist">${ps.length ? '' : '<p class="empty">No projects yet — name one above to start the thread, or load the worked example.</p>'}</div>
+      <div id="plist">${ps.length ? '' : '<p class="empty">No projects yet. Name one above to start, or import a project file.</p>'}</div>
     </section>
     <section style="margin-top:34px">
       <div class="kicker">The thread — seven panes, one session</div>
@@ -181,40 +182,6 @@ function renderHome() {
   };
   $('#npGo').addEventListener('click', create);
   $('#np').addEventListener('keydown', (e) => { if (e.key === 'Enter') create(); });
-  $('#exBtn').addEventListener('click', async () => {
-    const stat = $('#exStat');
-    const btn = $('#exBtn'); btn.disabled = true;
-    const p = newProject('Worked example — retrieval ablation (simulated data)');
-    // Reading list: fetched LIVE from Semantic Scholar by arXiv id — real
-    // records, verbatim, never hardcoded. Skipped gracefully when rate-limited.
-    const seeds = [
-      { id: 'arXiv:1706.03762', tag: 'architecture' },
-      { id: 'arXiv:2005.11401', tag: 'method' },
-      { id: 'arXiv:1810.04805', tag: 'baseline' },
-    ];
-    for (const [i, s] of seeds.entries()) {
-      stat.textContent = `fetching real paper ${i + 1}/${seeds.length} from Semantic Scholar…`;
-      try { p.discover.papers.push({ ...(await s2Paper(s.id)), tag: s.tag }); } catch {}
-      await new Promise((r) => setTimeout(r, 1100));
-    }
-    p.frame = {
-      problem: '(Illustrative example.) Question-answering systems answer from parametric memory alone and miss facts they were never trained on.',
-      gap: '(Illustrative.) We want to know how much of our system’s accuracy actually comes from the retrieval component, isolated from everything else.',
-      rqs: 'RQ1: Does removing the retrieval component reduce exact-match accuracy?',
-      contributions: '[study] An ablation isolating the retrieval component’s contribution (worked example).',
-      scope: 'This whole project is a worked example. The reading list contains real papers (fetched live from Semantic Scholar); ALL RUN DATA BELOW ARE SIMULATED for demonstration and support no real claim.',
-    };
-    p.design = { paradigm: 'Empirical / benchmark comparison', methods: 'with-retrieval\nno-retrieval', datasets: [{ name: 'demo-qa (simulated)', src: 'user' }], metrics: 'em', seeds: '1, 2, 3, 4', ablations: '− retrieval component (this is the whole study)', threats: { stat: true } };
-    // Simulated demo runs — labeled in name, scope, and per-run notes.
-    const sim = { 'with-retrieval': [0.612, 0.598, 0.604, 0.591], 'no-retrieval': [0.522, 0.515, 0.530, 0.508] };
-    for (const m of Object.keys(sim)) sim[m].forEach((v, i) => p.experiment.runs.push({
-      id: uid(), method: m, dataset: 'demo-qa (simulated)', seed: String(i + 1), params: 'simulated',
-      metrics: { em: v }, status: 'done', notes: 'SIMULATED demo data', ts: new Date().toISOString(),
-    }));
-    saveP(p);
-    stat.textContent = p.discover.papers.length ? '' : 'Semantic Scholar was rate-limited — example created without the reading list; add papers in Discover.';
-    location.hash = `#/p/${p.id}/analyze`;
-  });
   $('#impBtn').addEventListener('click', () => {
     const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json';
     inp.onchange = async () => {
@@ -761,6 +728,39 @@ function parseMetrics(s) {
 }
 const metricsStr = (m) => Object.entries(m || {}).map(([k, v]) => `${k}=${v}`).join(' ');
 
+const REPRO = [['code', 'Code is in version control; the exact commit for each run is recorded in its config'],
+         ['env', 'Environment captured (lockfile / container / requirements with pins)'],
+         ['seeds', 'All randomness seeded, and the seed is logged per run'],
+         ['data', 'Dataset versions/hashes pinned; preprocessing scripted, not manual'],
+         ['cmd', 'One command reproduces each table/figure from raw logs'],
+         ['release', 'Plan to release code + configs (artifact evaluation, if the venue has it)']];
+
+// Repeatable experiment record: built only from the user's own entries (design, checklist, runs).
+function experimentRecord(p) {
+  const d = p.design, ex = p.experiment, cell = (v) => String(v ?? '').replace(/\|/g, '\\|').replace(/\s*\n\s*/g, ' ');
+  const lines = (t) => String(t || '').split('\n').map((x) => x.trim()).filter(Boolean);
+  const methods = lines(d.methods), seeds = String(d.seeds || '').split(',').map((x) => x.trim()).filter(Boolean);
+  const mkeys = [...new Set(ex.runs.flatMap((r) => Object.keys(r.metrics || {})))];
+  const out = [`# Experiment record: ${p.name}`, '', `Exported ${new Date().toISOString()} from Throughline CS. Every entry below was typed or imported by the researcher.`, '',
+    '## Design', '', `- Study paradigm: ${d.paradigm || 'not set'}`,
+    `- Proposed method: ${methods[0] || 'not set'}`,
+    `- Baselines: ${methods.slice(1).join(', ') || 'none listed'}`,
+    `- Datasets: ${d.datasets.length ? d.datasets.map((x) => x.url ? `${x.name} (${x.url})` : x.name).join('; ') : 'none listed'}`,
+    `- Metrics: ${lines(d.metrics).join(', ') || 'none listed'}`,
+    `- Seeds: ${seeds.join(', ') || 'none listed'}`,
+    `- Planned ablations: ${lines(d.ablations).join('; ') || 'none listed'}`, '',
+    '## Reproducibility checklist', '', ...REPRO.map(([k, txt]) => `- [${ex.repro[k] ? 'x' : ' '}] ${txt}`), '',
+    `## Runs (${ex.runs.length})`, ''];
+  if (ex.runs.length) {
+    const head = ['method', 'dataset', 'seed', 'status', ...mkeys, 'config', 'notes', 'logged'];
+    out.push('| ' + head.map(cell).join(' | ') + ' |', '|' + head.map(() => '---').join('|') + '|');
+    for (const r of ex.runs) out.push('| ' + [r.method, r.dataset, r.seed, r.status, ...mkeys.map((k) => r.metrics?.[k] ?? ''), r.params, r.notes, r.ts].map(cell).join(' | ') + ' |');
+    const seedless = ex.runs.filter((r) => !String(r.seed ?? '').trim()).length;
+    if (seedless) out.push('', `Note: ${seedless} run(s) have no seed recorded.`);
+  } else out.push('No runs logged yet.');
+  return out.join('\n') + '\n';
+}
+
 function rExperiment(mount, p) {
   const ex = p.experiment;
   mount.innerHTML = `
@@ -796,15 +796,13 @@ function rExperiment(mount, p) {
     </div>
     <div class="card">
       <h2 class="sec">Reproducibility checklist</h2>
-      ${[['code', 'Code is in version control; the exact commit for each run is recorded in its config'],
-         ['env', 'Environment captured (lockfile / container / requirements with pins)'],
-         ['seeds', 'All randomness seeded, and the seed is logged per run'],
-         ['data', 'Dataset versions/hashes pinned; preprocessing scripted, not manual'],
-         ['cmd', 'One command reproduces each table/figure from raw logs'],
-         ['release', 'Plan to release code + configs (artifact evaluation, if the venue has it)']]
-        .map(([k, txt]) => `<label class="check"><input type="checkbox" data-rp="${k}" ${ex.repro[k] ? 'checked' : ''}> <span>${txt}</span></label>`).join('')}
+      ${REPRO.map(([k, txt]) => `<label class="check"><input type="checkbox" data-rp="${k}" ${ex.repro[k] ? 'checked' : ''}> <span>${txt}</span></label>`).join('')}
+      <h2 class="sec" style="margin-top:18px">Experiment record</h2>
+      <p class="hint">One Markdown file with your design (methods, baselines, datasets, metrics, seeds, ablations), this checklist and every logged run with its seed, config and metrics. It uses only what you entered here. Keep it next to your code so someone else can repeat the runs.</p>
+      <button class="btn btn-ghost btn-sm" id="r-record" style="margin-top:8px">Download experiment record (.md)</button>
     </div>`;
   $$('[data-rp]').forEach((c) => c.addEventListener('change', () => { ex.repro[c.dataset.rp] = c.checked; saveSoon(p); }));
+  $('#r-record').addEventListener('click', () => download(`${p.name.replace(/\W+/g, '-').toLowerCase()}-experiment-record.md`, experimentRecord(p), 'text/markdown'));
 
   const STATUSES = ['planned', 'running', 'done', 'failed'];
   const stColor = { planned: 'var(--ink-faint)', running: '#D9A23B', done: '#2E9E6B', failed: 'var(--magenta)' };

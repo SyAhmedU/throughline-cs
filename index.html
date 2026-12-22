@@ -344,6 +344,32 @@ footer a { color: var(--ink-soft); }
   if(document.body)load();else document.addEventListener('DOMContentLoaded',load,{once:true});
 })();</script>
 <!-- /LRL-ACCOUNT-GATE -->
+<!-- Shared LRL navigation (shell v2). The shell has no Throughline CS entry yet, so the crumb is renamed below. -->
+<script src="https://lazyresearchlad.vercel.app/lrl-shell-v2.js" data-tool="tlcs" data-hide="body > nav.bar" data-theme-btn="#themeToggle" data-title="#view h1.display" defer></script>
+<script>
+(function () {
+  // Breadcrumb: show "Throughline CS" instead of the shell's fallback label.
+  function crumb() {
+    var li = document.querySelector('.lrl2-top .lrl-crumbs li[aria-current="page"]');
+    if (li && li.textContent !== 'Throughline CS') li.textContent = 'Throughline CS';
+  }
+  function watch() {
+    crumb();
+    var nav = document.querySelector('.lrl2-top .lrl-crumbs');
+    if (nav) new MutationObserver(crumb).observe(nav, { childList: true, subtree: true, characterData: true });
+    else setTimeout(watch, 300);
+  }
+  // Access check that never answers: replace the endless "Connecting" line with a clear message.
+  function slowGate() {
+    var g = document.getElementById('lrl-gate');
+    if (!g || g.shadowRoot || !document.documentElement.classList.contains('lrl-locked')) return;
+    var p = g.querySelector('p');
+    if (p && /Connecting/.test(p.textContent)) p.textContent = 'This is taking longer than usual. Check your connection, then reload the page. New here? Request access below. Requests are usually reviewed within 24 hours.';
+  }
+  function start() { watch(); setTimeout(slowGate, 12000); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();
+})();
+</script>
 
 </head>
 <body>
