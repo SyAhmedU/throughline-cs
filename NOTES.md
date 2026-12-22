@@ -36,3 +36,11 @@ Named project entry, 16px mobile fields and larger navigation controls; supporti
 ## 18 October 2026 — shared research account
 
 The canonical research-suite/tools/gate/install.mjs account gate replaces the per-site password. Login uses the research home Google session and server-verified invited/approved membership. Content is unchanged.
+
+## 22 Dec 2026 — shared shell, access states, experiment record (Redesign plan §30)
+- `index.html` loads the shared LRL shell v2 (`data-tool="tlcs"`, hides `body > nav.bar`, theme via `#themeToggle`, `#view h1.display` in shell type). The shell has **no Throughline CS entry** in its TOOLS table, so a small inline script renames the fallback crumb ("Research home") to "Throughline CS". Proper fix = add `tlcs` to `research-suite/tools/shell-v2` (not done here).
+- `#view` has `scroll-margin-top:68px` under the shell; `route()` no longer scrolls on first load (before the shell's CSS arrives the unstyled sidebar pushed `#view` down and phones landed near the page bottom).
+- Access states: the generated gate already shows the sign-in card ("approved researchers… usually within 24 hours", Request access link) and an error line if the session script fails. If the session script never answers, an inline watchdog (outside the gate block) replaces "Connecting…" after 12 s with a reload hint and the 24-hour note.
+- Experiment stage: **Download experiment record (.md)** = design (paradigm, proposed method, baselines, datasets, metrics, seeds, ablations) + reproducibility checklist + every run (seed, status, metrics, config, notes, time). Only user-entered data.
+- Removed the home "Worked example" button (it created invented run numbers labelled simulated). Existing saved projects are untouched.
+- Tested in Edge (Playwright) at 390×844 and 1440×900 with the page served under the real origin via `ctx.route`: gate card, error and slow states, all 7 stages + desk, no overflow, no page errors.

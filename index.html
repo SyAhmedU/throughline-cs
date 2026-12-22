@@ -298,6 +298,8 @@ footer a { color: var(--ink-soft); }
 .adv-sev{font:600 .7rem var(--mono);text-transform:uppercase;padding:2px 6px;border-radius:6px;background:var(--paper-3)}.adv-sev.maj{background:var(--magenta);color:#fff}
 .adv-src{margin-top:14px;font-size:.85rem}.adv-src summary{cursor:pointer;font-weight:600}
 @media(max-width:1100px){.adv-desk{grid-template-columns:180px minmax(0,1fr)}.adv-aside{grid-column:1/-1;position:static}}
+/* shared LRL shell: keep scrolled-to content clear of its top bar (60px desktop, 56px phone) */
+html[data-lrl-shell] #view{scroll-margin-top:68px}
 @media(max-width:720px){.adv-desk{grid-template-columns:minmax(0,1fr)}.adv-rail{position:static;flex-direction:row;overflow-x:auto;padding-bottom:4px}.adv-rail button{flex:none}.adv-nm{white-space:nowrap}.adv-kv,.adv-item .adv-kv{grid-template-columns:minmax(0,1fr);gap:2px}.adv-main{padding:16px}.adv-overall{border-left:0;padding-left:0}}
 </style>
 <meta name="theme-color" content="#FBF7EF">
